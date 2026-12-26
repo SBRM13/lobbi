@@ -257,12 +257,18 @@ public class RaceLobbyScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Override without super.renderBackground / applyBlur so UI stays crisp
+        context.fill(0, 0, this.width, this.height, 0xA80B0910);
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         updateTimers();
         computeLayout();
 
-        // Dark translucent backdrop over live world
-        context.fillGradient(0, 0, this.width, this.height, 0xC8090B12, 0xDC05060A);
+        // Draw dark backdrop FIRST without blur
+        this.renderBackground(context, mouseX, mouseY, delta);
 
         // Top checkered racing banner (inspired by image_c3399e.jpg)
         renderTopBanner(context);
@@ -279,8 +285,6 @@ public class RaceLobbyScreen extends Screen {
         if (inviteOpen) {
             renderInviteOverlay(context, mouseX, mouseY);
         }
-
-        super.render(context, mouseX, mouseY, delta);
     }
 
     private void renderTopBanner(DrawContext context) {
@@ -464,17 +468,23 @@ public class RaceLobbyScreen extends Screen {
         context.fill(modelCenterX - Math.round(modelScale * 0.7f), glowY,
                 modelCenterX + Math.round(modelScale * 0.7f), glowY + 2, 0x66FF4BA3);
 
-        PlayerSkinModelRenderer.render(context, selected.skinTextures(), modelCenterX, modelCenterY, modelScale, modelYaw, bob);
+        if (!inviteOpen) {
+            PlayerSkinModelRenderer.render(context, selected.skinTextures(), modelCenterX, modelCenterY, modelScale, modelYaw, bob);
+        }
 
         String roleText = selected.host() ? "ХОСТ ЛОББИ" : (testMode ? "ТЕСТОВЫЙ УЧАСТНИК" : "УЧАСТНИК");
         drawCenteredScaledText(context, roleText, rightX + rightW / 2.0f, rightY + rightH - 12, 0.62f, TEXT_MUTED, false);
     }
 
     private void renderInviteOverlay(DrawContext context, int mouseX, int mouseY) {
-        context.fill(0, 0, this.width, this.height, 0xA8040508);
+        MatrixStack overlayMatrices = context.getMatrices();
+        overlayMatrices.push();
+        overlayMatrices.translate(0.0f, 0.0f, 200.0f);
+
+        context.fill(0, 0, this.width, this.height, 0xCC06040A);
 
         context.fill(modalX - 1, modalY - 1, modalX + modalW + 1, modalY + modalH + 1, MAGENTA);
-        context.fill(modalX, modalY, modalX + modalW, modalY + modalH, 0xF00E1018);
+        context.fill(modalX, modalY, modalX + modalW, modalY + modalH, 0xF5110D16);
 
         context.fill(modalX, modalY, modalX + modalW, modalY + 28, MAGENTA_DARK);
         context.fill(modalX, modalY + 27, modalX + modalW, modalY + 28, MAGENTA_BRIGHT);
@@ -571,6 +581,7 @@ public class RaceLobbyScreen extends Screen {
             drawCenteredScaledText(context, "↑↓ / Колёсико — выбор   •   Enter / Клик — пригласить   •   Esc — назад",
                     modalX + modalW / 2.0f, modalY + modalH - 14, 0.62f, TEXT_MUTED, false);
         }
+        overlayMatrices.pop();
     }
 
     private void renderToast(DrawContext context, int centerX, int y) {
@@ -721,3 +732,4 @@ public class RaceLobbyScreen extends Screen {
         m.pop();
     }
 }
+
